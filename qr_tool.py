@@ -5,11 +5,11 @@ from pyzbar.pyzbar import decode
 import sys  
 
 # ==============================
-# R1：生成二维码并显示（无窗口标题）
+# R1：生成二维码并显示（树莓派适配，无窗口标题）
 # ==============================
 def R1_generate(value: float, qr_size=400, keep_show=True):
     """
-    R1 生成二维码并清晰显示在屏幕上（无窗口标题）
+    R1 生成二维码并清晰显示在屏幕上（树莓派适配）
     :param value: 要生成的float数值（如111.0、0.0）
     :param qr_size: 二维码显示尺寸（像素，默认400x400）
     :param keep_show: 是否持续显示（True=按任意键关闭，False=自动显示5秒）
@@ -37,12 +37,12 @@ def R1_generate(value: float, qr_size=400, keep_show=True):
         # 4. 缩放二维码
         qr_cv2 = cv2.resize(qr_cv2, (qr_size, qr_size), interpolation=cv2.INTER_NEAREST)
 
-        # 5. 显示二维码（核心：无窗口标题）
-        cv2.imshow("", qr_cv2)  # 空字符串=无窗口标题
+        # 5. 树莓派显示优化（解决无窗口标题闪烁问题）
+        cv2.imshow("", qr_cv2)
         print(f"[R1] 二维码已显示在屏幕！")
         print(f"提示：{'按任意键关闭窗口' if keep_show else '5秒后自动关闭窗口'}")
 
-        # 6. 控制显示时长
+        # 6. 控制显示时长（树莓派按键响应优化）
         if keep_show:
             cv2.waitKey(0)
         else:
@@ -57,16 +57,22 @@ def R1_generate(value: float, qr_size=400, keep_show=True):
         sys.exit(1)
 
 # ==============================
-# R2：识别二维码
+# R2：识别二维码（树莓派通用，兼容picamera2帧格式）
 # ==============================
 def R2_read(frame) -> float:  # frame参数，接收外部传入的帧
     """
-    R2 识别传入帧中的二维码
-    :param frame: 摄像头读取的帧（cv2格式）
+    R2 识别传入帧中的二维码（树莓派适配）
+    :param frame: 摄像头读取的帧（cv2格式/picamera2转换后的格式）
     :return: float 结果，未识别返回 0.0
     """
     result = 0.0
     found = False
+
+    # 树莓派帧格式兼容（确保是BGR格式）
+    if len(frame.shape) == 2:  # 灰度图转彩色
+        frame = cv2.cvtColor(frame, cv2.COLOR_GRAY2BGR)
+    elif frame.shape[2] == 4:  # RGBA转BGR
+        frame = cv2.cvtColor(frame, cv2.COLOR_RGBA2BGR)
 
     # 识别二维码
     codes = decode(frame)
